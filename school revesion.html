@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flash Cards</title>
+<style>
+:root{--bg:#f4f6fb;--fg:#17223b;--card:#fff;--ans:#1d4ed8;--ansfg:#fff;--acc:#f59e0b;--mut:#64708a;--bd:#dde3f0}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1424;--fg:#e8edf8;--card:#172036;--ans:#f59e0b;--ansfg:#1a1a1a;--mut:#9aa7c2;--bd:#27334f}}
+:root[data-theme="dark"]{--bg:#0d1424;--fg:#e8edf8;--card:#172036;--ans:#f59e0b;--ansfg:#1a1a1a;--mut:#9aa7c2;--bd:#27334f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:560px;margin:auto;padding:16px}
+.screen{display:none}.screen.on{display:block}.hide{display:none!important}
+h1{text-align:center;font-size:32px;margin:28px 0 4px}.sub{text-align:center;color:var(--mut);margin:0 0 28px}
+h2{font-size:19px;text-align:center;margin:8px 0 14px}
+.big{display:block;width:100%;padding:24px;margin:14px 0;border-radius:18px;border:2px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;font-size:22px;font-weight:700;cursor:pointer}
+.big small{display:block;font-size:13px;font-weight:400;color:var(--mut);margin-top:6px}
+.big.alt{background:var(--acc);border-color:var(--acc);color:#1a1a1a}.big.alt small{color:#3b2d00}
+.back{background:none;border:none;color:var(--mut);font:inherit;font-size:14px;cursor:pointer;padding:6px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.subj{padding:18px 8px;border-radius:16px;border:2px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;font-size:16px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
+.subj span{font-size:28px}.subj:disabled{opacity:.5;cursor:default}.subj small{font-weight:400;font-size:11px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+.chip{border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#1a1a1a;font-weight:700}
+.bar{height:6px;background:var(--bd);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin:6px 2px 12px}
+.card{min-height:260px;border-radius:18px;background:var(--card);border:2px solid var(--bd);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;cursor:pointer;font-size:20px;line-height:1.6;font-weight:700;user-select:none}
+.card.back{background:var(--ans);color:var(--ansfg);border-color:var(--ans)}
+.card.qc{min-height:120px;cursor:default;font-size:19px}
+.card small{font-size:12px;font-weight:400;opacity:.7;margin-bottom:10px}
+.row{display:flex;gap:8px;margin-top:12px}
+.row button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;font-size:15px;cursor:pointer}
+.ok{background:#1f8a5b!important;color:#fff!important;border-color:#1f8a5b!important}
+.no{background:#c0492f!important;color:#fff!important;border-color:#c0492f!important}
+.mid{background:#f59e0b!important;color:#1a1a1a!important;border-color:#f59e0b!important}
+.tools{display:flex;gap:14px;justify-content:center;margin-top:14px}
+.tools button{background:none;border:none;color:var(--mut);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{padding:14px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;font-size:16px;cursor:pointer;text-align:start}
+.opt.good{background:#1f8a5b;border-color:#1f8a5b;color:#fff}.opt.bad{background:#c0492f;border-color:#c0492f;color:#fff}
+.opt:disabled{cursor:default}
+.pass{margin-top:12px;padding:14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);font-size:14px;line-height:1.6;color:var(--mut);text-align:start}
+.fb{margin-top:12px;text-align:center;font-weight:700}.fb small{font-weight:400;color:var(--mut)}
+</style></head><body><main>
+<section id="home" class="screen on">
+<h1>📚 Flash Cards</h1><p class="sub">Grade 9 · Quiz Revision</p>
+<button class="big" onclick="pickMode('cards')">🃏 Flash Cards<small>Reveal the answer, then rate yourself</small></button>
+<button class="big alt" onclick="pickMode('mcq')">✅ MCQ<small>Multiple choice questions</small></button>
+</section>
+<section id="subjects" class="screen">
+<button class="back" onclick="go('home')">↩ Back</button>
+<h2 id="modeTitle"></h2><div class="grid" id="grid"></div>
+</section>
+<section id="study" class="screen">
+<button class="back" id="bBack" onclick="go('subjects')"></button>
+<h2 id="subTitle"></h2>
+<div class="chips" id="chips"></div>
+<div id="cardsUI">
+<div class="bar"><i id="bar"></i></div>
+<div class="meta"><span id="pos"></span><span id="kn"></span></div>
+<div class="card" id="card"></div>
+<div class="row" id="rShow"><button class="mid" id="bShow"></button></div>
+<div class="row hide" id="rRate"><button class="no" id="r0"></button><button class="mid" id="r1"></button><button class="ok" id="r2"></button></div>
+<div class="tools"><button id="bS"></button><button id="bR"></button></div>
+</div>
+<div id="mcqUI" class="hide"></div>
+</section>
+</main>
+<script>
+const SUBJ=[{"id": "life", "name": "Life Skills", "emoji": "🚀", "ar": false, "off": false}, {"id": "english", "name": "English", "emoji": "📖", "ar": false, "off": false}, {"id": "computer", "name": "Computer", "emoji": "💻", "ar": false, "off": false}, {"id": "science", "name": "Science", "emoji": "🔬", "ar": false, "off": true}, {"id": "social", "name": "الدراسات الاجتماعية", "emoji": "🇸🇦", "ar": true, "off": false}, {"id": "islamic", "name": "الدراسات الإسلامية", "emoji": "🕌", "ar": true, "off": false}];
+const S={};
+const NS="No change needs to be made to the sentence.",NT="No change needs to be made to this sentence.";
+const RT="Revise the sentence to make the tense correct.<br>",RH="Revise the sentence to include a helping verb.<br>",HC="How should this sentence be changed?<br>",HR="How should this sentence be revised?<br>";
+const MQ={
+life:{C:["Section A: Multiple Choice"],Q:[
+[0,"An entrepreneur is a person who...",["works only for personal gain","creates a business, service or idea that helps others","avoids taking initiative","never makes a plan"],1],
+[0,"Which of these is NOT one of the five areas of the Sweet Spot?",["Values","Passions","Free time","Financial stability"],2],
+[0,"Following a worker to see what a job is really like is called...",["volunteering","job shadowing","brainstorming","networking"],1],
+[0,"Which goal guides your actions during this school year?",["A short-term goal","A long-term goal","A vision statement","A career field"],0],
+[0,"In a Career Action Plan, for every step you write the action, when you will do it, and...",["how much it costs","who can support you","where you were born","what you did last year"],1],
+[0,"A career vision statement describes...",["the jobs you had in the past","what you aim to accomplish in your future career","your favourite subjects","your daily timetable"],1]]},
+computer:{C:["Q1. Multiple Choice Questions"],Q:[
+[0,"The programming environment used to create a game or story:",["Excel","PowerPoint","Scratch","Word"],2],
+[0,"A bot can respond to:",["Furniture","User input","Printers","Paper only"],1],
+[0,"A Scratch character is called a:",["Byte","Table","Cell","Sprite"],3],
+[0,"Video transparency set to 0 makes the video:",["Clearly visible","Silent","Smaller","Completely deleted"],0],
+[0,"Students should not share images of others without:",["Excel","Python","Permission","A password"],2],
+[0,"Microsoft Excel can be used to:",["Repair hardware","Repair software","All of the above","Manage data"],3],
+[0,"The Filter tool displays:",["Every hidden file","Selected information","Nothing","Only pictures"],1],
+[0,"The Sorting tool can organize data by:",["All of the above","Number","Date","Alphabetical order"],0],
+[0,"Ascending alphabetical order is:",["Random","Z to A","A to Z","10 to 1 only"],2],
+[0,"Descending alphabetical order is:",["1 to 10 only","Random","A to Z","Z to A"],3],
+[0,"Numbers can be sorted from:",["Largest to smallest","Both A and B","Neither","Smallest to largest"],1],
+[0,"Before sorting related rows, Excel may ask you to:",["Close Excel","Remove all data","Expand the selection","Delete the worksheet"],2],
+[0,"Incorrect sorting can cause:",["Faster Internet","Strong encryption","Better passwords","Corrupted data"],3],
+[0,"The Subtotal feature creates a:",["Drawing","Summary calculation","Link","Password"],1],
+[0,"Which is a subtotal function?",["Count","Sum","All of the above","Average"],2],
+[0,"Before creating subtotals, data should usually be:",["Sorted","Hidden","Encrypted","Deleted"],0],
+[0,"Subtotal is found on the:",["Insert picture menu","File close menu","Home screen only","Data tab"],3],
+[0,"To remove subtotals, you can click:",["Save All","Print All","Remove All","Delete Excel"],2],
+[0,"Rows that do not match a filter are:",["Printed","Hidden","Copied","Deleted permanently"],1],
+[0,"Excel provides a special filter for:",["All of the above","Text","Dates","Numbers"],0]]},
+english:{C:["The Journey","Helping Verbs","Verb Tenses","Commas","Reading"],P:[
+"<b>Human Behavior</b><br>In today's world, human behavior is marked by anxiety and tension, largely due to work pressures. This has led to increased consumption of tranquilizers and affects workplace dynamics, resulting in conflicts, low job satisfaction, and weak interpersonal relations. It's beneficial to anticipate potential problems and plan your reactions, as this enhances confidence and perception. Additionally, Islamic teachings emphasize prayer as a remedy for anxiety and tension, promoting righteousness.",
+"Last week I went to a gym for the first time in a few years. I had taken a weight-training course in the past, but had forgotten the proper posture and technique. When I was doing a set of squats, I didn't keep my back straight and instantly felt a searing pain below my shoulder blades. I've been in constant pain since, and can barely even lift my toothbrush. I cannot stress enough how important proper posture and technique is while lifting weights, especially when squatting. At a bare minimum, remember to keep your back straight and bend at your knees. Squatting is an exercise for your legs, not your back and shoulders!",
+"To dye wool, Navajo (Diné) weaver Lillie Taylor uses plants and vegetables from Arizona, where she lives. For example, she achieved the deep reds and browns featured in her 2003 rug In the Path of the Four Seasons by using Arizona dock roots, drying and grinding them before mixing the powder with water to create a dye bath. To intensify the appearance of certain colors, Taylor also sometimes mixes in clay obtained from nearby soil."],Q:[
+[0,"Which description best paraphrases the following lines from the poem “The Journey”?<br>You knew what you had to do,<br>though the wind pried<br>with its stiff fingers<br>at the very foundations -<br>though their melancholy<br>was terrible.",["Follow your purpose despite difficulty and sadness.","Fight the sadness of others to achieve your purpose.","Destroy the foundations of the house as you leave.","Ignore the sadness of others in pursuit of your dream."],0],
+[0,"What most likely does the line “the stars began to burn” mean in the following lines?<br>But little by little,<br>as you left their voices behind,<br>the stars began to burn<br>through the sheets of clouds",["The narrator sees falling stars from the sky.","The narrator is guided home by bright stars.","The narrator has a moment of clarity.","The narrator cries so much her eyes burn."],2],
+[0,"Which explanation best summarizes the effect of using the second person (you) in “The Journey”?",["It helps distance readers from a traumatic experience.","It encourages readers to see themselves in the poem.","It provides an intimate view of the narrator's experience.","It dramatizes the self-journey of the narrator."],1],
+[0,"Which word best describes the overall tone of the poem?",["hopeful","angry","desperate","detached"],0],
+[0,"Which words best describe the main theme of the poem? (my best answer)",["escape from family and freedom","trauma and self-determination","self-discovery and independence","melancholy and motivation"],2],
+[1,RH+"The vintage car, a classic Ford Mustang, gleamed under the bright showroom lights.",["The vintage car, a classic Ford Mustang, was gleaming under the bright showroom lights.","The vintage car, a classic Ford Mustang, gleams under the bright showroom lights.","The vintage car, a classic Ford Mustang, was gleamed under the bright showroom lights.",NS],0],
+[1,RH+"For years, the massive oak tree stood tall in the center of the village square.",["For years, the massive oak tree is stood tall in the center of the village square.","For years, the massive oak tree stands tall in the center of the village square.","For years, the massive oak tree had been standing in the center of the village square.",NS],2],
+[1,RH+"The lion was roaming the vast savannah in search of prey.",["The lion has roam the vast savannah in search of prey.","The lion roamed the vast savannah in search of prey.","The lion should roaming the vast savannah in search of prey.",NT],3],
+[1,RH+"The scientist conducts groundbreaking research on renewable energy sources.",["The scientist is conducting groundbreaking research on renewable energy sources.","The scientist should conducted groundbreaking research on renewable energy sources.","The scientist conducts groundbreaking research on renewable energy sources.",NS],0],
+[1,RH+"The chef's special dish, a spicy seafood paella, delighted all the guests at the banquet.",["The chef's special dish, a spicy seafood paella, delights all the guests at the banquet.","The chef's special dish, a spicy seafood paella, will delight all the guests at the banquet.","The chef's special dish, a spicy seafood paella, is delight all the guests at the banquet.",NS],1],
+[2,RT+"The scientists discover a new species in the rainforest last year.",["The scientists discovered a new species in the rainforest last year.","The scientists will discover a new species in the rainforest last year.","The scientists are discovering a new species in the rainforest last year.",NT],0],
+[2,RT+"By the time we arrived, she already cooked dinner.",["By the time we arrived, she already cooks dinner.","By the time we arrived, she had already cooked dinner.","By the time we arrived, she already will cook dinner.",NT],1],
+[2,RT+"Liam will write his report on the history of jazz music.",["Liam will have written his report on the history of jazz music.","Liam had wrote his report on the history of jazz music.","Liam is written his report on the history of jazz music.",NT],3],
+[2,RT+"The Eiffel Tower is standing in Paris for over a century.",["The Eiffel Tower stood in Paris for over a century.","The Eiffel Tower has stood in Paris for over a century.","The Eiffel Tower will stand in Paris for over a century.",NT],1],
+[2,RT+"By next year, they have completed the construction of the new bridge.",["By next year, they complete the construction of the new bridge.","By next year, they are completing the construction of the new bridge.","By next year, they will have completed the construction of the new bridge.",NT],2],
+[2,RT+"Mia takes piano lessons since she was five years old.",["Mia will take piano lessons since she was five years old.","Mia has taken piano lessons since she was five years old.","Mia is taking piano lessons since she was five years old.",NT],1],
+[2,RT+"By the time he gets home, it was already dark.",["By the time he gets home, it will have been already dark.","By the time he gets home, it has already been dark.","By the time he gets home, it will already be dark.",NT],2],
+[3,HC+"The basketball team practiced every day consequently they won the championship.",["Insert a semicolon after day and a comma after consequently.","Insert a comma after day and after consequently.","Insert a comma a semicolon after day.",NS],0],
+[3,HC+"Wow you really surprised me with the new haircut!",["Insert a comma after me.","Insert a comma before and after really.","Insert a comma after Wow.",NS],2],
+[3,HC+"Lee of course was late again for drama practice.",["Insert a comma after Lee and after course.","Insert a comma after again.","Insert a semicolon after late.",NS],0],
+[3,HC+"What in your opinion is the most important way to fight climate change?",["Insert a comma after what and after way.","Insert a comma after opinion.","Insert a comma after what and after opinion.",NS],2],
+[3,HC+"After the storm ended, we saw a beautiful rainbow in the sky.",["Insert a comma after rainbow.","Change the comma to a semicolon.","Insert comma after saw.",NS],3],
+[3,HR+"During the night the howling wind woke everyone up.",["During the night; the howling wind woke everyone up.","During the night, the howling wind, woke everyone up.","During the night the howling wind, woke everyone up.",NT],3],
+[3,HR+"On the shelves in the back of the old library books gathered layers of dust.",["On the shelves, in the back of the old library books gathered, layers of dust.","On the shelves in the back of the old library, books gathered layers of dust.","On the shelves in the back of the old library books, gathered layers of dust.",NT],1],
+[3,HR+"During the summertime passed quickly as we enjoyed ourselves swimming at the lake.",["During the summer, time passed quickly as we enjoyed ourselves swimming at the lake.","During the summer time, passed quickly as we enjoyed ourselves swimming at the lake.","During the summer time passed quickly, as we enjoyed ourselves swimming at the lake.",NT],0],
+[3,HR+"Delighted the crowd cheered as the parade marched by.",["Delighted the crowd cheered, as the parade marched by.","Delighted, the crowd cheered as the parade marched by.","Delighted, the crowd, cheered as the parade marched by.",NT],1],
+[3,HR+"With his friends, parents, and teachers all around him he felt truly supported.",["With his friends, parents, and teachers all around him, he felt truly supported.","With his friends, parents, and teachers all around him he felt, truly supported.","With his friends, parents, and teachers all, around him he felt truly supported.",NT],0],
+[3,HR+"Before eating my brother washed his hands.",["Before eating my, brother washed his hands.","Before eating, my brother washed his hands.","Before, eating my brother, washed his hands.",NT],1],
+[3,HR+"Hiding in the tall grass the lion watched its prey.",["Hiding, in the tall grass the lion watched its prey.","Hiding in the tall grass the lion, watched its prey.","Hiding in the tall grass, the lion watched its prey.",NT],2],
+[3,HR+"Behind the tall oak tree in the dense forest, stood a small deer.",["Behind the tall oak tree in the dense forest stood a small deer.","Behind the tall oak tree, in the dense forest stood a small deer.","Behind the tall oak tree in the dense forest stood, a small deer.",NT],0],
+[3,"Which sentence demonstrates correct comma use with appositives?",["A skilled magician, Amir amazed the audience with his elaborate tricks.","A skilled magician Amir amazed the audience, with his elaborate tricks.","A skilled magician Amir, amazed the audience with his elaborate tricks.","A skilled magician Amir amazed the audience with his elaborate tricks."],0],
+[3,"Which sentence demonstrates correct comma use with appositives?",["My dog a golden retriever named Max, loves playing fetch in the park.","My dog, a golden retriever named Max, loves playing fetch in the park.","My dog, a golden retriever named Max loves playing fetch in the park.","My dog, a golden retriever, named Max loves playing fetch in the park."],1],
+[3,"Which sentence demonstrates correct comma use with appositives?",["We visited, the Louvre, the famous art museum in Paris.","We visited the Louvre the famous art museum, in Paris.","We visited, the Louvre the famous art museum in Paris.","We visited the Louvre, the famous art museum in Paris."],3],
+[3,"Which sentence demonstrates correct comma use with appositives?",["The novel To Kill a Mockingbird is a staple in American literature classes.","The novel, To Kill a Mockingbird is a staple in American literature classes.","The novel To Kill a Mockingbird is a staple, in American literature classes.","The novel To Kill a Mockingbird, is a staple in American literature classes."],0],
+[3,HC+"The festival a lively celebration of culture and tradition lasted for three days.",["Insert a comma after festival and celebration.","Insert a comma after lasted.","Insert a comma after festival and tradition.",NS],2],
+[3,HC+"A passionate photographer Gabriela captured the beauty of the sunrise over the mountains.",["Insert a comma after photographer.","Insert a comma before and after Gabriela.","Insert a comma after sunrise.",NS],0],
+[3,HC+"We enjoyed the performance of the local theater group a talented ensemble of actors.",["Insert a comma after performance.","Insert a comma after group.","Insert a comma after ensemble.",NS],1],
+[3,HC+"My friend Layla is organizing the charity event.",["Insert a comma after Layla.","Insert a comma after organizing.","Insert a comma after friend.",NS],3],
+[3,HC+"The artist an old friend of mine will be exhibiting her work at the gallery.",["Insert a comma after artist and mine.","Insert a comma after artist and exhibiting.","Insert a comma after mine and work.",NS],0],
+[4,"What central problem does the passage discuss?",["Low interest in education","Anxiety and tension linked to work pressure","A shortage of public transport","The decline of modern technology"],1,0],
+[4,"Which workplace result is linked to anxiety in the passage?",["Stronger relationships","Higher job satisfaction","More workplace conflicts and weaker relationships","Less need for communication"],2,0],
+[4,"Which action does the author recommend to build confidence?",["Plan ahead for possible problems and decide how to respond","Avoid thinking about future challenges","Increase the use of tranquilizers","Ignore all workplace disagreements"],0,0],
+[4,"Which contrast appears in the passage?",["School and university","Past and future","Work and leisure","The use of tranquilizers and the spiritual practice of prayer"],3,0],
+[4,"Which detail most directly supports the claim that anxiety can harm workplace relationships?",["The phrase “today’s world”","Conflicts and weak interpersonal relations","The mention of prayer","The advice to plan ahead"],1,0],
+[4,"Which option is a phrase rather than a complete sentence?",["I went to a gym last week","At a bare minimum","I felt a sharp pain","Squatting is an exercise for your legs"],1,1],
+[4,"What is the paragraph mainly intended to communicate?",["Weight training should be avoided by everyone","A gym visit is always painful","Correct exercise technique helps prevent injury","Squats mainly strengthen the shoulders"],2,1],
+[4,"Why does the writer mention being unable to lift a toothbrush?",["To introduce a new topic about dental care","To explain how squats are performed","To suggest that the toothbrush caused the injury","To give a familiar example of how serious the pain became"],3,1],
+[4,"Which sentence would best strengthen the warning in the passage?",["Poor technique can turn a useful exercise into a painful injury","The gym had several new machines","I enjoy listening to music while exercising","My next visit will probably be on Friday"],0,1],
+[4,"How many sentences make up the writer’s final advice, beginning with “I cannot stress enough…”?",["One","Two","Three","Four"],2,1],
+[4,"What is the main idea of the passage?",["Taylor uses materials from her local environment to make natural dyes","Taylor buys all her dyes from international factories","The rug was made only from clay","Arizona dock roots are the only plants used by Navajo weavers"],0,2],
+[4,"Why does the author describe the steps of drying and grinding the roots?",["To criticize traditional weaving","To explain how Taylor prepares a natural dye","To show that the roots grow only indoors","To compare two different rugs"],1,2],
+[4,"Where does Taylor obtain the natural materials described?",["A laboratory in another country","A commercial dye factory","The plants and soil of Arizona","An art museum"],2,2],
+[4,"What purpose does the clay serve in Taylor’s process?",["It replaces the wool","It cleans the weaving tools","It makes the dye dry faster","It can make some colors look stronger"],3,2],
+[4,"Which detail gives a date linked to Taylor’s work?",["The rug was created in 2003","The roots were collected in 2010","The clay was discovered in 2003","Taylor began weaving in Arizona in 1930"],0,2]]},
+social:{C:["السؤال الثاني: اختر الإجابة الصحيحة"],Q:[
+[0,"مجالات خدمات التعليم:",["التعليم العام","التعليم الجامعي","جميع ما سبق"],2],
+[0,"وقاية سلامة التعامل مع الصعق الكهربائي:",["تحميل التوصيلات أكثر من طاقتها","استعمال توصيلات وأسلاك جيدة","لمس الأجهزة الكهربائية بأيدٍ مبتلة"],1],
+[0,"الأنظمة في المملكة العربية السعودية نوعان هما:",["الأنظمة الأساسية","الأنظمة العامة","جميع ما سبق"],2],
+[0,"من مجالات التنمية: (إجابتي؛ راجعها مع معلمك)",["التنمية البشرية","التنمية المستدامة","لا شيء مما سبق"],0],
+[0,"النظام الأساسي للحكم في المملكة العربية السعودية في عام:",["( 1412 هـ )","( 1413 هـ )","( 1414 هـ )"],0],
+[0,"تعتني حكومة وطني المملكة العربية السعودية بجانب التنمية في مجال المؤسسات غير الربحية لتحفيز العمل الاجتماعي:",["الحماية الاجتماعية","الجمعيات الخيرية","الإرشاد الأسري"],1],
+[0,"تتكون السلطات في المملكة العربية السعودية:",["السلطة التنفيذية","السلطة التنظيمية","جميع ما سبق"],2],
+[0,"تتكون الهيئة العامة لمجلس الشورى:",["الرئيس","نائب الرئيس","جميع ما سبق"],2]]},
+islamic:{C:["السؤال الأول: اختر الإجابة الصحيحة"],Q:[
+[0,"المراد بعلم النجوم المحرَّم (التنجيم) هو:",["معرفة أسماء النجوم والكواكب ومواقعها","الاستدلال بالنجوم على جهة القبلة","الاستدلال بالأحوال الفلكية على الحوادث الأرضية","معرفة أوقات الكسوف والخسوف"],2],
+[0,"من الأمثلة على النعم المعنوية كما ورد في الدرس:",["نعمة الرزق والمال","نعمة الصحة في البدن","نعمة الأمن في الوطن","نعمة الدين والهداية"],3],
+[0,"أيُّ العبارات الآتية يدخل في سبّ الدهر؟",["هذه أيام باردة","ما أشدَّ الحرَّ اليوم","هذا عامُ جدبٍ وقحطٍ","الزمنُ غدّار"],3],
+[0,"ما الخلقان المذمومان اللذان ينتجان عن ترك التواضع، ويسببان القطيعة والاختلاف بين الناس؟",["الفخر والبغي","الحياء والصمت","الكرم والشجاعة","الرفق واللين"],0],
+[0,"رجلٌ اضطُرَّ إلى الأكل من طعام غيره، فوجد صاحبَ الطعام مضطرًّا إليه أيضًا. فما الحكم في حقِّ الرجل الأول؟",["لا يجوز له أن يأكل منه","يأكل منه حتى يشبع","يأكل منه بقدر حاجته","يقتسم الطعام معه بالتساوي"],0],
+[0,"ما هو التعريف الصحيح للمضطر في الفقه الإسلامي؟",["من رغب في تجربة أنواع غريبة من الأطعمة","من خاف على نفسه الهلاك أو المرض إن لم يتناول المحرم","من لم يجد طعامًا يشتهيه فأكل غيره","من كان مسافرًا وأراد الأكل من طعام أهل البلد"],1],
+[0,"«الإخبار عمّا يكون في المستقبل قبل الزمان» تعريفٌ لـ:",["العرّافة","استراق السمع","قراءة الفنجان","الكهانة"],3],
+[0,"ما عاقبة من يكون قدوةً في الشر فيسنّ في الإسلام سنةً سيئة؟",["يتحمل وزر عمله هو فقط دون وزر من عمل بها بعده","يتحمل وزرها ووزر من عمل بها من بعده","يتحمل وزرها وحده ولا يلحقه شيء من أوزار غيره","يتحمل وزرها وينقص ذلك من أوزار من عمل بها بعده"],1],
+[0,"قال النبي ﷺ: «لا يزني الزاني حين يزني وهو مؤمن». ما نوع الإيمان المنفي في هذا الحديث؟",["الإيمان بالقضاء والقدر","أصل الإيمان","كمال الإيمان","الإيمان باليوم الآخر"],2],
+[0,"الواجب على المسلم إذا علم بوجود ساحر أو مشعوذ هو:",["الذهاب إليه لتجربته","السكوت عنه وستره","تبليغ الجهات المسؤولة عنه","التعلم منه للدفاع عن النفس"],2],
+[0,"بمَ وصف النبي ﷺ الصحابي جرير بن عبدالله البجلي رضي الله عنه؟",["بأنه من خير أهل الشام","بأنه من خير أهل نجد","بأنه من خير أهل اليمن","بأنه من خير أهل الحجاز"],2],
+[0,"تنقسم آداب الطعام والشراب إلى قسمين، هما: (إجابتي؛ راجعها مع معلمك)",["ما يجب فعله، وما يباح فعله","ما ينبغي فعله، وما ينبغي اجتنابه","آداب في البيت، وآداب في السفر","آداب قولية، وآداب بدنية"],1],
+[0,"ما جزاء من يتكلم بالكلمة من رضوان الله كما ورد في الحديث؟",["يرفعه الله بها درجات","يهوي بها في جهنم","لا يلقي لها بالًا","تكون عليه حسرة"],0],
+[0,"استعمال اللسان فيما يرضي الله سببٌ في رفع درجتك ومكانتك عند الله، فأيُّ ما يأتي من أمثلة ذلك؟",["اتهام الآخرين والافتراء عليهم","الكذب","السبّ والشتم والسخرية","ذكر الله تعالى"],3],
+[0,"أيُّ الأمور الآتية مما يعين الإنسان على الاتصاف بخلق التواضع؟",["الإكثار من الحديث عن النفس وذكر مناقبها في المجالس","الاعتزال عن الناس وترك مخالطتهم","مخالطة الفقراء والمساكين والأكل معهم","حب التقدم على الناس وطلب الصدارة في كل مجلس"],2],
+[0,"ما السنّة في صفة شرب الماء؟",["أن يشربه دفعة واحدة حتى يرتوي","أن يشربه على دفعتين ويتنفس بينهما في الإناء","أن يشربه على ثلاث دفعات، يتنفس بينها خارج الإناء","أن يشربه قائمًا مسرعًا"],2],
+[0,"المضيف هو:",["الذي ينزل على غيره في طعمه ويؤويه","الذي يسافر بين البلاد طلبًا للرزق","الذي يدعو الناس إلى تعلم أحكام الدين","الذي يستقبل الضيف في بيته ويقدم له ما يحتاج إليه"],3],
+[0,"ما نوع الأمر في قوله تعالى: ﴿فمن شاء فليؤمن ومن شاء فليكفر﴾؟",["الإباحة والتخيير","التهديد والوعيد","التشريف والتكريم","الندب والاستحباب"],1],
+[0,"ما الدليل على كذب الكهان رغم أنهم قد يصدقون في كلمة واحدة؟",["أنهم لا يعرفون القراءة والكتابة","أنهم يخلطون مع الكلمة مائة كذبة","أنهم لا يأخذون أجرًا","أنهم يعيشون في أماكن مهجورة"],1],
+[0,"قتل النفس بغير حق شرعي صادر من محكمة شرعية بأمر ولي أمر يُعدّ في الشرع من:",["كبائر الذنوب","الصغائر","المكروهات","خوارم المروءة"],0],
+[0,"كم عدد المرات التي يُسنّ للشارب أن يتنفس فيها خارج الإناء؟",["مرة واحدة","مرتان","ثلاث مرات","أربع مرات"],2],
+[0,"قال رسول الله ﷺ: «إن الله أوحى إليّ أن تواضعوا حتى لا يبغي أحد على أحد». ما المراد بقوله: «لا يبغي أحد على أحد»؟",["يباهي بنفسه ويدّعي العظمة والشرف","يلين جانبه ويخضع للحق","يعلِم غيره في خفاء من غير أن يشعر به أحد","يتجاوز الحد ويستطيل على الناس بغير حق"],3],
+[0,"قال تعالى في سورة الكهف: ﴿واضرب لهم مثلًا رجلين﴾، والضمير في ﴿لهم﴾ يعود على:",["المشركين","المؤمنين","الملائكة","أهل الكتاب"],0],
+[0,"قال النبي ﷺ لعمر بن أبي سلمة رضي الله عنهما: «يا غلام، سمِّ الله، وكل بيمينك، وكل مما يليك». سمِّ الأدب الذي يدل عليه قوله ﷺ: «وكل مما يليك»؟",["أن يأكل الإنسان مما يقرب منه من الطعام","أن يأكل الإنسان بيده اليمنى","أن يذكر اسم الله قبل الطعام","أن يحمد الله بعد فراغه من الطعام"],0],
+[0,"قال الله تعالى في سورة الكهف على لسان موسى عليه السلام: ﴿أقتلت نفسًا زكية بغير نفس﴾، ما معنى ﴿زكية﴾؟",["ظاهرة النكارة","كثيرة المال","كثيرة القوة","طاهرة من الذنوب"],3],
+[0,"السحر في اللغة هو:",["ما ظهر وعُرف سببه","ما خفي ولطف سببه","ما كثر نفعه وعمّ الناس","ما اشتد ضرره على الأبدان"],1],
+[0,"قال تعالى في سورة الكهف: ﴿أو يصبح ماؤها غورًا﴾، المراد بـ ﴿غورًا﴾:",["كثيرًا فائضًا","غائرًا ذاهبًا في الأرض","جاريًا على وجه الأرض","عذبًا صافيًا"],1],
+[0,"بمَ تميّزت أمُّ المؤمنين عائشة بنت أبي بكر الصديق رضي الله عنها؟",["بكثرة الأسفار وطلب التجارة","بالعلم وقوة الذكاء والحفظ","بالفروسية ورمي السهام","بحسن الخط وجمال الكتابة"],1],
+[0,"أيٌّ من الطرق التالية تُعدّ من طرق تكلم الكهان والعرّافين عن المغيبات؟",["قراءة الفنجان وقراءة الكف","الاستخارة الشرعية","الدعاء","قراءة الأوراد اليومية"],0],
+[0,"بماذا وصف النبي ﷺ السحر في حديث أبي هريرة رضي الله عنه؟",["من الصغائر","من السبع الموبقات","من اللمم","من المشتبهات"],1],
+[0,"قول سفيان بن عبدالله الثقفي رضي الله عنه للنبي ﷺ: «قل لي في الإسلام قولًا لا أسأل عنه أحدًا غيرك» يدل على:",["حرصه على تعلم أحكام البيوع","حرصه على كثرة النوافل من الصلاة","حرصه على حفظ أنساب العرب","حرصه على طلب العلم وانتقاء الأسئلة التي تجمع له خصال الخير"],3],
+[0,"ما معنى (حرمة الله) في قول عائشة رضي الله عنها: «إلا أن تُنتهك حرمة الله فينتقم لله بها»؟",["أسهل الأمرين وأخفهما على النفس.","ما عاقب أحدًا انتصارًا لنفسه.","ما حرّم الله فعله.","ما لم يترتب عليه الوقوع في الإثم."],2],
+[0,"قدم على النبي ﷺ قومٌ مجتابو النمار حفاةٌ عراةٌ ذوو حاجة، ما الأسلوب التربوي الذي سلكه في حثّ أصحابه على الصدقة لهم؟",["الأمر المباشر لكل واحد منهم على انفراد","تكليف أحد أصحابه بجمع الصدقة دون خطاب في الناس","الكتابة إلى القبائل يطلب منهم المعونة","الموعظة العامة في خطبة بعد الصلاة ذكّرهم فيها بتقوى الله"],3],
+[0,"استعمال اللسان فيما يغضب الله ويكرهه سببٌ في شقاء العبد وخسرانه، فأيُّ ما يأتي من أمثلة ذلك؟",["تعليم الخير للناس","ذكر الله تعالى","السخرية من الآخرين","الدعاء بالخير للمسلمين"],2],
+[0,"أيٌّ من الحالات التالية يُعتبر فيها الصيد محرمًا؟",["الصيد بالبندقية","الصيد في وقت الليل","الصيد داخل حدود الحرم (مكة والمدينة)","الصيد باستخدام الصقور"],2],
+[0,"ما عقوبة من أتى كاهنًا أو عرّافًا فسأله ولم يصدقه؟",["يكفر بما أنزل على محمد ﷺ","لا تقبل له صلاة أربعين ليلة","عليه صيام شهرين متتابعين","لا تقبل له صلاة سنة كاملة"],1]]}
+};
+
+S["life"]=(function(){const C=["Multiple Choice","Matching","True / False","Complete","Definitions"];
+const T="True.",F="False. ";
+const D=[
+[0,"An entrepreneur is a person who…","creates a business, service or idea that helps others"],
+[0,"Which is NOT one of the five areas of the Sweet Spot?","Free time"],
+[0,"Following a worker to see what a job is really like is called…","job shadowing"],
+[0,"Which goal guides your actions during this school year?","A short-term goal"],
+[0,"In a Career Action Plan, for every step you write the action, when you will do it, and…","who can support you"],
+[0,"A career vision statement describes…","what you aim to accomplish in your future career"],
+[1,"Entrepreneur","A person who creates a business, service or idea that helps others"],
+[1,"Sweet Spot","The place where your values, passions, skills, work environment and financial stability meet"],
+[1,"Financial Stability","Managing money wisely to grow a successful and sustainable business"],
+[1,"Problem-Solving","Finding smart solutions and learning from challenges"],
+[1,"Short-term goal","A goal that guides your actions this school year"],
+[1,"Vision statement","A clear description of what you aim to accomplish in your future career"],
+[1,"Job shadowing","Following a worker to see what a job is really like"],
+[1,"Passion","Being excited about ideas that improve people's lives"],
+[2,"Entrepreneurs work only for personal gain.",F+"They also work to benefit others and build a stable, purposeful future."],
+[2,"The Sweet Spot shows how five areas of your life come together to guide your career choices.",T],
+[2,"In the Sweet Spot diagram, Financial Stability means 'what you can get paid for'.",T],
+[2,"Your first career choice must be your final decision.",F+"It is a starting point; you can adjust your plan."],
+[2,"Short-term goals shape your future direction.",F+"Long-term goals shape your future direction; short-term goals guide your actions."],
+[2,"Volunteering, workplace visits, job shadowing and internships are ways to explore real-world experience.",T],
+[2,"A vision statement describes the jobs you had in the past.",F+"It describes what you aim to accomplish in your future career."],
+[2,"To research a career, you should use trusted websites, books, videos or interviews.",T],
+[3,"People who turn their passions, skills and values into businesses, services or ideas are called ____.","entrepreneurs"],
+[3,"The five areas of the Sweet Spot are values, passions, skills, work environment and ____.","financial stability"],
+[3,"Entrepreneurs take ____, think creatively and work hard.","initiative"],
+[3,"____ goals guide your actions, while ____ goals shape your future direction.","Short-term · long-term"],
+[3,"Following a worker to see what a job is really like is called ____.","job shadowing"],
+[3,"A ____ describes what you aim to accomplish in your future career.","vision statement"],
+[3,"In the Career Action Plan, for every step you write the action, when you will do it, and ____.","who can support you"],
+[3,"The career with the most tick marks in the checklist may be the strongest match for your ____.","Sweet Spot"],
+[3,"To research a career, you should use ____ websites, books, videos or interviews.","trusted"],
+[4,"Define: Entrepreneur","A person who works for themselves, creating businesses, services or ideas that help others and make a positive difference."],
+[4,"Define: My Sweet Spot","Where five areas of your life meet (values, passions, skills, work environment and financial stability) to show the careers that fit you best."],
+[4,"Define: Work Environment","Where you work best, for example an office, a hospital, outdoors, online or travelling."],
+[4,"Define: Career Action Plan","Clear steps you can take now to move closer to your future career: what you will do, when you will do it, and who can support you."],
+[4,"Define: Long-term goal","A major goal that shapes your future direction, such as a university degree, a certification or building key skills."],
+[4,"Define: Career Vision Statement","A sentence that describes what you aim to accomplish in your future career and the contribution you hope to make to the world."]
+];
+return {C:C,D:D};})();
+S["english"]=(function(){const C=["Vocabulary","Context & Impact","The Journey","Verbs","Commas","Reading"];
+const D=[
+[0,"Define adventure.","An exciting, unusual and often risky experience (e.g. exploring a cave)"],
+[0,"Define quest. How is it different from a journey and an adventure?","A long search for something specific. A journey is just travel; an adventure is an exciting experience; a quest has a clear goal"],
+[0,"A feeling of connection with someone","bond"],
+[0,"To begin or start out","embark"],
+[0,"An unfortunate event or accident","misadventure"],
+[0,"A difficult experience that causes suffering","tribulation"],
+[0,"Informational text in a newspaper, magazine or online","An article"],
+[0,"To write ____, an author must research the subject's life","A biography"],
+[0,"First-person writing that tells the story of the author's own life","An autobiography"],
+[0,"The author selects personal memories, focusing on specific events","A memoir"],
+[0,"He made a ____ decision to save money (logical, wise).","rational"],
+[0,"The engineer figured out how to ____ the old equipment.","utilize"],
+[0,"J. K. Rowling is the ____ of Harry Potter.","author"],
+[0,"You must ____ all the sources you used.","cite"],
+[0,"The team values Fatima's ____ on the project.","input"],
+[0,"A ____ student body includes different cultures.","diverse"],
+[0,"____ quotes from the novel into your essays.","incorporate"],
+[0,"I used the ____ at the back of the cookbook.","index"],
+[0,"Hassan had to ____ that he made a mistake.","acknowledge"],
+[0,"Salma stayed ____ as she listened to both sides.","neutral"],
+[0,"Women with Wings: synonym of encourage","inspire"],
+[0,"Women with Wings: flying","aviation"],
+[0,"Women with Wings: able to become","possible"],
+[0,"Women with Wings: attain","achieve"],
+[1,"Selection of terms to convey specific meaning and tone","word choice"],
+[1,"Specialized terms specific to a field or industry","technical language"],
+[1,"A person's perspective or feelings about something","attitude"],
+[1,"Style or manner of expression in speaking or writing","tone"],
+[1,"A hint in the surrounding text that shows a word's meaning","context clue"],
+[1,"Implied meaning in addition to the exact meaning","connotative (meaning)"],
+[1,"Words that convey meanings beyond the literal","figurative language"],
+[1,"The idea or concept a word or phrase conveys","meaning"],
+[1,"Reach a conclusion from evidence and reasoning","infer"],
+[2,"'The wind pried with stiff fingers… you knew what you had to do': best paraphrase?","Follow your purpose despite difficulty and sadness"],
+[2,"'The stars began to burn through the clouds' most likely means…","The narrator has a moment of clarity"],
+[2,"Effect of using the second person (you)?","It encourages readers to see themselves in the poem"],
+[2,"Overall tone of the poem?","hopeful"],
+[2,"Main theme of the poem? (my best answer)","self-discovery and independence"],
+[3,"Verb phrase: Because he missed the bus, Jamal is walking to school. Main and helping verb?","Main: walking · Helping: is"],
+[3,"By the time the bus arrived, they had already left. Main and helping verb?","Main: left · Helping: had"],
+[3,"Paulo will have finally completed his training. Main and helping verbs?","Main: completed · Helping: will have"],
+[3,"Sara was feeling a bit sad. Main and helping verb?","Main: feeling · Helping: was"],
+[3,"The book has been popular for decades. Main and helping verb?","Main: been · Helping: has"],
+[3,"They had been practicing their dance routine. Main and helping verbs?","Main: practicing · Helping: had been"],
+[3,"Add a helping verb: The vintage car gleamed under the lights.","The vintage car was gleaming under the lights."],
+[3,"Add a helping verb: The massive oak tree stood tall for years.","…had been standing…"],
+[3,"The lion was roaming the savannah. Add a helping verb?","No change needed (it already has 'was')"],
+[3,"Add a helping verb: The scientist conducts research.","The scientist is conducting research."],
+[3,"Add a helping verb: The special dish delighted all the guests.","…will delight all the guests."],
+[3,"Name the tense: write / writes","present"],
+[3,"Name the tense: had written","past perfect"],
+[3,"Name the tense: will write","future"],
+[3,"Name the tense: has written","present perfect"],
+[3,"Name the tense: will have written","future perfect"],
+[3,"Name the tense: wrote","past"],
+[3,"Tense: The dog hid his bone in the corner.","past"],
+[3,"Tense: By next year, Clare will have completed her degree.","future perfect"],
+[3,"Tense: Abdul waits anxiously for his results.","present"],
+[3,"Tense: The movie will open next summer.","future"],
+[3,"Tense: Scientists have discovered a new frog species.","present perfect"],
+[3,"Tense: By the time we arrived, the blossoms had begun to bloom.","past perfect"],
+[3,"Fix the tense: The scientists discover a new species last year.","The scientists discovered a new species last year."],
+[3,"Fix the tense: By the time we arrived, she already cooked dinner.","…she had already cooked dinner."],
+[3,"Fix the tense: Liam will write his report on jazz.","No change needed"],
+[3,"Fix the tense: The Eiffel Tower is standing in Paris for over a century.","The Eiffel Tower has stood in Paris for over a century."],
+[3,"Fix the tense: By next year, they have completed the bridge.","By next year, they will have completed the bridge."],
+[3,"Fix the tense: Mia takes piano lessons since she was five.","Mia has taken piano lessons since she was five."],
+[3,"Fix the tense: By the time he gets home, it was already dark.","By the time he gets home, it will already be dark."],
+[4,"Fix the commas: The team practiced every day consequently they won the championship.","…every day; consequently, they won the championship."],
+[4,"Fix the commas: Wow you really surprised me with the new haircut!","Wow, you really surprised me…"],
+[4,"Fix the commas: Lee of course was late again.","Lee, of course, was late again."],
+[4,"Fix the commas: What in your opinion is the most important way to fight climate change?","What, in your opinion, is the most important way…?"],
+[4,"Fix the commas: After the storm ended, we saw a beautiful rainbow.","No change needed"],
+[4,"Fix the commas: During the night the howling wind woke everyone up.","No change needed (short phrase, not misread)"],
+[4,"Fix the commas: On the shelves in the back of the old library books gathered dust.","On the shelves in the back of the old library, books gathered dust."],
+[4,"Fix: During the summertime passed quickly as we swam at the lake.","During the summer, time passed quickly as we swam at the lake."],
+[4,"Fix the commas: Delighted the crowd cheered as the parade marched by.","Delighted, the crowd cheered as the parade marched by."],
+[4,"Fix the commas: With his friends, parents, and teachers all around him he felt supported.","…all around him, he felt truly supported."],
+[4,"Fix the commas: Before eating my brother washed his hands.","Before eating, my brother washed his hands."],
+[4,"Fix the commas: Hiding in the tall grass the lion watched its prey.","Hiding in the tall grass, the lion watched its prey."],
+[4,"Fix the commas: Behind the tall oak tree in the dense forest, stood a small deer.","Behind the tall oak tree in the dense forest stood a small deer."],
+[4,"Correct appositive comma use?","A skilled magician, Amir amazed the audience with his elaborate tricks."],
+[4,"Correct appositive comma use?","My dog, a golden retriever named Max, loves playing fetch."],
+[4,"Correct appositive comma use?","We visited the Louvre, the famous art museum in Paris."],
+[4,"Correct comma use?","The novel To Kill a Mockingbird is a staple… (no commas: it's essential info)"],
+[4,"Fix the commas: The festival a lively celebration of culture and tradition lasted three days.","The festival, a lively celebration of culture and tradition, lasted three days."],
+[4,"Fix the commas: A passionate photographer Gabriela captured the sunrise.","A passionate photographer, Gabriela captured the sunrise."],
+[4,"Fix the commas: We enjoyed the performance of the local theater group a talented ensemble of actors.","…theater group, a talented ensemble of actors."],
+[4,"Fix the commas: My friend Layla is organizing the charity event.","No change needed"],
+[4,"Fix the commas: The artist an old friend of mine will be exhibiting her work.","The artist, an old friend of mine, will be exhibiting her work."],
+[5,"Anxiety passage: central problem?","Anxiety and tension linked to work pressure"],
+[5,"Anxiety passage: workplace result linked to anxiety?","More workplace conflicts and weaker relationships"],
+[5,"Anxiety passage: action recommended to build confidence?","Plan ahead for possible problems and decide how to respond"],
+[5,"Anxiety passage: which contrast appears?","Use of tranquilizers vs. the spiritual practice of prayer"],
+[5,"Anxiety passage: detail that shows anxiety harms relationships?","Conflicts and weak interpersonal relations"],
+[5,"Gym passage: which option is a phrase, not a sentence?","At a bare minimum"],
+[5,"Gym passage: main purpose?","Correct exercise technique helps prevent injury"],
+[5,"Gym passage: why mention not being able to lift a toothbrush?","To give a familiar example of how serious the pain became"],
+[5,"Gym passage: which sentence best strengthens the warning?","Poor technique can turn a useful exercise into a painful injury"],
+[5,"Gym passage: how many sentences in the final advice?","Three"],
+[5,"Navajo weaver passage: main idea?","Taylor uses materials from her local environment to make natural dyes"],
+[5,"Navajo passage: why describe drying and grinding the roots?","To explain how Taylor prepares a natural dye"],
+[5,"Navajo passage: where does Taylor get her materials?","The plants and soil of Arizona"],
+[5,"Navajo passage: what does the clay do?","It can make some colors look stronger"],
+[5,"Navajo passage: which detail gives a date?","The rug was created in 2003"]
+];
+return {C:C,D:D};})();
+S["computer"]=(function(){const C=["Scratch & Bots","Excel & Sorting","Subtotal","Filter","Excel Practice"];
+const D=[
+[0,"Programming environment used to create a game or story?","Scratch"],
+[0,"A bot can respond to…?","User input"],
+[0,"A Scratch character is called a…?","Sprite"],
+[0,"Video transparency set to 0 makes the video…?","Clearly visible"],
+[0,"Students should not share images of others without…?","Permission"],
+[0,"Which extension is used to translate text?","Translate"],
+[0,"The ____ to Speech extension allows a bot to speak.","Text"],
+[0,"User input from an ask block is stored in which variable?","Answer"],
+[0,"Which block displays translated text?","Say"],
+[0,"Motion detection uses which Sensing extension?","Video"],
+[0,"A computer ____ can be used for motion detection.","Camera"],
+[0,"The value used to decide when motion is detected?","Motion threshold"],
+[0,"Camera activities should respect user ____.","Privacy"],
+[1,"Microsoft Excel can be used to…?","Manage data"],
+[1,"The Sorting tool can organize data by…?","Alphabetical order, number and date (all of the above)"],
+[1,"Ascending alphabetical order is…?","A to Z"],
+[1,"Descending alphabetical order is…?","Z to A"],
+[1,"Numbers can be sorted from…?","Both: smallest to largest AND largest to smallest"],
+[1,"Before sorting related rows, Excel may ask you to…?","Expand the selection"],
+[1,"Incorrect sorting can cause…?","Corrupted data"],
+[1,"Arranging data into a chosen order is called…?","Sorting"],
+[1,"A to Z is ____ order.","Ascending"],
+[1,"Z to A is ____ order.","Descending"],
+[2,"The Subtotal feature creates a…?","Summary calculation"],
+[2,"Which is a subtotal function?","Count, Sum and Average (all of the above)"],
+[2,"Before creating subtotals, data should usually be…?","Sorted"],
+[2,"Subtotal is found on the…?","Data tab"],
+[2,"To remove subtotals, you can click…?","Remove All"],
+[2,"Which feature creates summary calculations for groups?","Subtotal"],
+[2,"A subtotal may use Sum, Average, or ____ function.","Count"],
+[3,"The Filter tool displays…?","Selected information"],
+[3,"Rows that do not match a filter are…?","Hidden (temporarily, not deleted)"],
+[3,"Excel provides a special filter for…?","Text, Dates and Numbers (all of the above)"],
+[3,"Showing only rows that meet specific criteria is called…?","Filtering"],
+[3,"“Begins With” is a ____ filter.","Text"],
+[3,"“Greater Than” is a ____ filter.","Number"],
+[3,"“After” is commonly used with ____ filters.","Date"],
+[3,"Rows that do not match a filter are temporarily…?","Hidden"],
+[4,"Sheet: Heights = 150, 148, 155, 135. Sorting Month of Birth A to Z is called…?","Ascending"],
+[4,"Sorting Month of Birth Z to A is called…?","Descending"],
+[4,"Heights 150, 148, 155, 135: result of =MAX(B2:B5)?","155"],
+[4,"Heights 150, 148, 155, 135: result of =MIN(B2:B5)?","135"],
+[4,"Adding a ____ allows you to better analyze your data.","Filter"]
+];
+return {C:C,D:D};})();
+S["social"]=(function(){const C=["صح أم خطأ","اختر الإجابة","أجب"];
+const T="✓ صح",F="✗ خطأ — ";
+const D=[
+[0,"التنمية المستدامة هي تنفيذ التنمية الأساسية من تطوير واستثمار للموارد",T],
+[0,"قطار الحرمين يربط بين مكة المكرمة والرياض",F+"يربط بين مكة المكرمة والمدينة المنورة"],
+[0,"السلامة هي مجموعة من الإجراءات والوسائل التي تُتخذ للوقاية من وقوع الأخطار والحوادث والإصابات في الأرواح والممتلكات",T],
+[0,"تُقدَّم للحجاج خدمات متكاملة أثناء موسم الحج، وتوفر لهم المستشفيات والأطباء والخدمات العلاجية",T],
+[0,"التنمية هي التحسين المستمر في الوطن على المستوى الاقتصادي والاجتماعي والثقافي",T],
+[0,"البنية الأساسية هي الأعمال الرئيسة التي تُنجز في المرافق العامة والخدمات",T],
+[0,"السلامة المنزلية هي الوعي بالأخطار التي يُحتمل حدوثها داخل المنزل والوقاية منها",T],
+[0,"في المملكة العربية السعودية أقل من ٥٠٠ سد",F+"في المملكة أكثر من ٥٠٠ سد"],
+[0,"يتخذ مجلس الشورى من الرياض مقرًّا له",T],
+[0,"قُسّمت المملكة العربية السعودية إلى ١٣ منطقة إدارية",T],
+[1,"مجالات خدمات التعليم؟","جميع ما سبق (التعليم العام والتعليم الجامعي)"],
+[1,"من وسائل الوقاية من الصعق الكهربائي؟","استعمال توصيلات وأسلاك جيدة"],
+[1,"الأنظمة في المملكة العربية السعودية نوعان هما؟","جميع ما سبق (الأنظمة الأساسية والأنظمة العامة)"],
+[1,"من مجالات التنمية؟ (إجابتي؛ راجعها مع معلمك)","التنمية البشرية"],
+[1,"صدر النظام الأساسي للحكم في المملكة العربية السعودية عام؟","١٤١٢هـ"],
+[1,"مؤسسات غير ربحية تعتني بها الحكومة لتحفيز العمل الاجتماعي؟","الجمعيات الخيرية"],
+[1,"تتكوّن السلطات في المملكة العربية السعودية من؟","جميع ما سبق (التنفيذية والتنظيمية والقضائية)"],
+[1,"تتكوّن الهيئة العامة لمجلس الشورى من؟","جميع ما سبق (الرئيس ونائب الرئيس وغيرهما)"],
+[2,"اذكر الأنظمة الأساسية للحكم في المملكة العربية السعودية","١- نظام مجلس الوزراء ٢- نظام مجلس الشورى ٣- النظام الأساسي للحكم ٤- نظام هيئة البيعة ٥- نظام المناطق"],
+[2,"اذكر ثلاث وزارات في المملكة العربية السعودية","وزارة التعليم، وزارة الطاقة، وزارة الصحة"],
+[2,"عرّف التنمية","التحسين المستمر في الوطن على المستوى الاقتصادي والاجتماعي والثقافي"],
+[2,"عرّف التنمية المستدامة","تنفيذ التنمية الأساسية من تطوير واستثمار للموارد"],
+[2,"عرّف البنية الأساسية","الأعمال الرئيسة التي تُنجز في المرافق العامة والخدمات"],
+[2,"عرّف السلامة","مجموعة من الإجراءات والوسائل التي تُتخذ للوقاية من وقوع الأخطار والحوادث والإصابات في الأرواح والممتلكات"],
+[2,"عرّف السلامة المنزلية","الوعي بالأخطار التي يُحتمل حدوثها داخل المنزل والوقاية منها"],
+[2,"كم عدد المناطق الإدارية في المملكة؟ وأين يقع مقر مجلس الشورى؟","١٣ منطقة إدارية، ومقر مجلس الشورى في الرياض"]
+];
+return {C:C,D:D};})();
+S["islamic"]=(function(){const C=["اختر الإجابة","صح أم خطأ","أكمل","أجب"];
+const T="✓ صح",F="✗ خطأ — ";
+const D=[
+[0,"المراد بعلم النجوم المحرَّم (التنجيم)؟","الاستدلال بالأحوال الفلكية على الحوادث الأرضية"],
+[0,"من أمثلة النعم المعنوية؟","نعمة الدين والهداية"],
+[0,"عبارة تُعدّ من سبّ الدهر؟","«الزمان غدّار»"],
+[0,"الخلقان المذمومان الناتجان عن ترك التواضع؟","الفخر والبغي"],
+[0,"مضطر وجد صاحب الطعام مضطرًّا إليه أيضًا، فما الحكم؟","لا يجوز له أن يأكل منه"],
+[0,"المضطر في الفقه الإسلامي؟","من خاف على نفسه الهلاك أو المرض إن لم يتناول المحرم"],
+[0,"«الإخبار عمّا يكون في المستقبل قبل وقوعه» تعريف لـ؟","الكهانة"],
+[0,"عاقبة من سنّ في الإسلام سنة سيئة؟","يتحمل وزر عمله ووزر من عمل بها بعده دون أن ينقص من أوزارهم شيء"],
+[0,"الإيمان المنفي في «لا يزني الزاني حين يزني وهو مؤمن»؟","كمال الإيمان (لا أصله)"],
+[0,"الواجب على المسلم إذا علم بوجود ساحر أو مشعوذ؟","تبليغ الجهات المسؤولة عنه"],
+[0,"بماذا وصف النبي ﷺ جرير بن عبدالله البجلي؟","من خير أهل اليمن"],
+[0,"قسما آداب الطعام والشراب؟","ما ينبغي فعله، وما ينبغي اجتنابه (إجابتي؛ راجعها مع معلمك)"],
+[0,"جزاء من يتكلم بالكلمة من رضوان الله؟","يرفعه الله بها درجات"],
+[0,"من استعمال اللسان فيما يرفع الدرجات عند الله؟","ذكر الله تعالى"],
+[0,"مما يعين على خلق التواضع؟","مخالطة الفقراء والمساكين والأكل معهم وخدمتهم"],
+[0,"السنة في صفة شرب الماء؟","على ثلاث دفعات يتنفس بينها خارج الإناء"],
+[0,"المضيف هو؟","الذي يستقبل الضيف في بيته ويقدم له ما يحتاج إليه"],
+[0,"نوع الأمر في ﴿فمن شاء فليؤمن ومن شاء فليكفر﴾؟","التهديد والوعيد"],
+[0,"دليل كذب الكهان رغم صدقهم في كلمة واحدة؟","يخلطون مع الكلمة الصادقة مائة كذبة"],
+[0,"قتل النفس بغير حق شرعي يُعدّ من؟","كبائر الذنوب"],
+[0,"كم مرة يُسنّ للشارب أن يتنفس خارج الإناء؟","ثلاث مرات"],
+[0,"المراد بقوله ﷺ: «ولا يبغي أحد على أحد»؟","يتجاوز الحد ويستطيل على الناس بغير حق"],
+[0,"الضمير في «لهم» في ﴿واضرب لهم مثلًا رجلين﴾ يعود على؟","المشركين"],
+[0,"الأدب الذي يدل عليه «وكل مما يليك»؟","أن يأكل الإنسان مما يقرب منه من الطعام"],
+[0,"معنى ﴿زكية﴾؟","طاهرة"],
+[0,"السحر في اللغة؟","ما خفي ولطف سببه"],
+[0,"المراد بـ ﴿غورًا﴾؟","غائرًا ذاهبًا في الأرض"],
+[0,"بم تميزت أم المؤمنين عائشة رضي الله عنها؟","بالعلم وقوة الذكاء والحفظ"],
+[0,"من طرق الكهان والعرافين في الكلام عن المغيبات؟","قراءة الفنجان وقراءة الكف"],
+[0,"بماذا وصف النبي ﷺ السحر في حديث أبي هريرة؟","من السبع الموبقات"],
+[0,"قول سفيان بن عبدالله «قل لي في الإسلام قولًا لا أسأل عنه أحدًا غيرك» يدل على؟","حرصه على طلب العلم وانتقاء الأسئلة الجامعة لخصال الخير"],
+[0,"معنى «حرمة الله» في قول عائشة رضي الله عنها؟","ما حرّم الله فعله"],
+[0,"الأسلوب التربوي للنبي ﷺ في حث أصحابه على الصدقة (قوم مجتابي النمار)؟","موعظة عامة في خطبة بعد الصلاة ذكّرهم فيها بتقوى الله"],
+[0,"مثال لاستعمال اللسان فيما يغضب الله؟","السخرية من الآخرين"],
+[0,"حالة يُحرم فيها الصيد؟","داخل حدود الحرم (مكة والمدينة)"],
+[0,"عقوبة من أتى كاهنًا أو عرّافًا فسأله ولم يصدقه؟","لا تُقبل له صلاة أربعين ليلة"],
+[1,"مشروعية الاستعاذة بالله من الشيطان عند النسيان لأنه قد يكون سببًا فيه",T],
+[1,"كان النبي ﷺ إذا كره طعامًا تركه ولم يعبه",T],
+[1,"معنى ﴿فأقامه﴾: هدمه حتى ظهر ما تحته",F+"معناها: رفعه وسوّاه بعد أن مال"],
+[1,"«الفلو» في حديث الصدقة هو ولد الناقة",F+"الفلو: ولد الفرس الصغير"],
+[1,"المراد بـ«الزاني» في الحديث الرجل دون المرأة",F+"يشمل الرجل والمرأة"],
+[1,"المراد بنفي الإيمان في حديث الزاني: كمال الإيمان لا أصله",T],
+[1,"التواضع يكون بالشعور بالفضل على الناس ومعاملتهم بعلو واستكبار",F+"التواضع ترك الاستعلاء والكبر"],
+[1,"عدد الموبقات التي أمر النبي ﷺ باجتنابها في حديث أبي هريرة خمس",F+"سبع"],
+[1,"من الاستقامة الحذر من أسباب تركها وسؤال الله أن يجنّبنا إياها",T],
+[1,"التعفف عما في أيدي الناس خاص بالأموال الخاصة دون العامة",F+"يشمل الأموال كلها"],
+[1,"قول «هذا يوم شديد الحرارة» على سبيل الإخبار يُعدّ من سبّ الدهر",F+"هو مجرد إخبار جائز"],
+[1,"قرر موسى عليه السلام العودة فور شعوره بالتعب قبل مجمع البحرين",F+"لم يعد، بل واصل السير"],
+[1,"الريح تتحرك بمشيئتها الخاصة المستقلة عن أمر الله",F+"تتحرك بأمر الله ومشيئته"],
+[1,"العرافة ادعاء معرفة الأمور الخفية كالمسروقات والضالة",T],
+[1,"أهل القرية أطعموا موسى والخضر وأحسنوا ضيافتهما",F+"استطعماهم فأبوا أن يضيّفوهما"],
+[1,"معنى ﴿نكرًا﴾ هو: ظاهر النكارة",T],
+[1,"الصدقة من كسب طيب يقبلها الله ويضاعف أجرها",T],
+[1,"من خاف على نفسه الموت وجب أن يأكل من المحرم بقدر ما يدفع الضرر",T],
+[1,"من شروط الصيد التسمية (بسم الله) عند رمي الآلة أو إرسال الجارح",T],
+[1,"«لا يلقي لها بالًا»: المتكلم يتأمل كلمته ويتفكر في نتائجها",F+"أي لا يتأمل كلمته ولا يتفكر في عواقبها"],
+[1,"يُكره النفخ في الطعام أو الشراب لتبريده",T],
+[1,"ماء المُهل الذي يُغاث به أهل النار يروي عطشهم ويبرد حرارتهم",F+"يشوي الوجوه ولا يروي"],
+[1,"﴿يقلب كفيه﴾ كناية عن الندم والتحسر",T],
+[1,"يُباح تعلّم النجوم لمعرفة أوقات الصلاة وتحديد القبلة",T],
+[1,"يدّعي السحرة علم الغيب ومعرفة المغيبات ومواضع المفقودات",T],
+[1,"الكلمة التي يتكلم بها العبد من سخط الله قد تكون سببًا في سقوطه في جهنم",T],
+[1,"يجوز للمسلم أن يتداوى بالدواء المحرّم",F+"لا يجوز التداوي بالمحرم"],
+[1,"يجوز الأكل بالشوكة والملعقة إذا كان يستعملها بيمينه",T],
+[1,"الفخر: أن يباهي الإنسان بنفسه ويدّعي العظمة والشرف",T],
+[2,"السنة في الرقية أن يقول المريض «بسم الله» ____ مرات","ثلاث"],
+[2,"خلق الله النجوم لثلاث حكم: زينة، وعلامات يُهتدى بها، و____","رجومًا للشياطين"],
+[2,"معنى ﴿سربًا﴾: ____ في الأرض","النفق"],
+[2,"الإيمان المنفي في حديث الزاني: ____ الإيمان وليس أصله","كمال"],
+[2,"من الحيوانات المؤذية التي يجوز قتلها","الوزغ"],
+[2,"من فوائد ﴿واتل ما أوحي إليك﴾: الأمر بتلاوة القرآن و____ به","العمل"],
+[2,"المشقة ليست من ____ الإسلام","أخلاق"],
+[2,"الوسيلة التي ركبها موسى والخضر عليهما السلام","السفينة"],
+[2,"«إن الله أوحى إليّ أن ____ حتى لا يبغي أحد على أحد»","تواضعوا"],
+[2,"المراد بـ﴿بالغداة﴾: ____ النهار","أول"],
+[2,"تتابع الصحابة في الصدقة حتى رُئي كومين من طعام و____","ثياب"],
+[2,"حذّر الإسلام مما يخدش العفة ويُذهب ____","الحياء"],
+[2,"ما خُيّر ﷺ بين أمرين إلا أخذ ____ ما لم يكن إثمًا","أيسرهما"],
+[2,"تغير وجه النبي ﷺ إشفاقًا مما رأى بالقوم من ____","الفاقة"],
+[2,"من أعظم ما يعين على الاستقامة دعاء: اهدنا ____ المستقيم","الصراط"],
+[2,"من الاستقامة: استقامة القلب على ____ وعدم الشرك بالله","التوحيد"],
+[2,"المراد بـ«الدهر» عند أهل الجاهلية","مرور الليالي والأيام"],
+[2,"توفيت أم المؤمنين عائشة رضي الله عنها بالمدينة سنة ____ من الهجرة","٥٧ هـ (سبع وخمسين)"],
+[2,"مخالطة الفقراء والمساكين والأكل معهم، و____ إلى الناس وخدمتهم","الإحسان"],
+[2,"يستعين الكهنة والعرافون بـ____ ولا تعينهم حتى يشركوا بالله","الشياطين"],
+[3,"دخل شخص متجرًا وهو جائع، فهل يأكل بدون علم صاحبه؟","لا يجوز ما لم يبلغ الضرورة. وعند الضرورة بثلاثة شروط: ألا يكون صاحبه مضطرًّا إليه، وأن يأكل بقدر حاجته، وأن يعوّضه متى تيسر"],
+[3,"الفرق بين «هذه ريح خبيثة» و«هذه ريح باردة»؟","الأولى سبّ محرم فيه ذم وعيب، والثانية وصف وإخبار جائز"],
+[3,"اذكر حالتين يحرم فيهما الصيد","١- داخل حدود الحرم ٢- صيد المحرم بحج أو عمرة"],
+[3,"وضّح معنى ﴿ثم سوّاك رجلًا﴾","جعلك معتدل الخلق والقامة ذكرًا؛ أكفرت بمن خلقك من تراب ثم من نطفة ثم سوّاك؟"],
+[3,"لماذا أقام الخضر الجدار؟ وما الخلق الذي دلّ عليه؟","لأنه لغلامين يتيمين وتحته كنز لهما، فأراد الله أن يبلغا أشدّهما ويستخرجاه رحمة من ربهما. دلّ على التسامح ومقابلة الإساءة بالإحسان"],
+[3,"ثلاثة أسباب تعين على البعد عن الفواحش","الإيمان بالله والخوف منه ومراقبته، والبعد عما يخدش العفة ويُذهب الحياء، والمبادرة إلى التوبة"],
+[3,"ما آداب الطعام من حديث «يا غلام سمّ الله…»؟","التسمية، والأكل باليمين، والأكل مما يليه"],
+[3,"ثلاثة مما يدل على يُسر النبي ﷺ وسماحته (حديث عائشة)","ما خُيّر بين أمرين إلا أخذ أيسرهما — إن كان إثمًا كان أبعد الناس منه — ما انتقم لنفسه قط إلا أن تُنتهك حرمة الله"],
+[3,"وجه دلالة حديث الصدقة على فضل الله وكرمه","يقبل الصدقة اليسيرة (تمرة) ويربيها لصاحبها حتى تكون مثل الجبل، وهذا مضاعفة للعطاء العظيم على العمل القليل"],
+[3,"ثلاث فوائد من حديث «إن الله أوحى إليّ أن تواضعوا»","التواضع من الأخلاق العظيمة، الملك والعظمة والكبرياء لله وحده، الفخر والبغي من الأخلاق المذمومة التي تسبب القطيعة والاختلاف"],
+[3,"هل يصح وصف أحكام الإسلام بالتشدد؟ ولماذا؟","لا؛ فأحكامه امتازت باليسر والسماحة (كرخصة الفطر للمسافر والتيمم)، ودعا النبي ﷺ على المتشددين، وكان يأخذ أيسر الأمرين ما لم يكن إثمًا"],
+[3,"ما يدل في حديث سفيان بن عبدالله على حرص الصحابة على العلم؟","قوله: «قل لي في الإسلام قولًا لا أسأل عنه أحدًا غيرك»؛ سأل سؤالًا جامعًا يغنيه عن غيره"],
+[3,"الآية الدالة على أدب قول «إن شاء الله» في قصة موسى والخضر","﴿قال ستجدني إن شاء الله صابرًا ولا أعصي لك أمرًا﴾"],
+[3,"دليل من السنة على الحث على حمد الله بعد الطعام","حديث أنس: «إن الله ليرضى عن العبد أن يأكل الأكلة فيحمده عليها، أو يشرب الشربة فيحمده عليها»"]
+];
+return {C:C,D:D};})();
+
+const EN={back:'↩ Back',all:'All',pos:n=>n+' left',done:'🎉 All done here!',q:'Question',a:'Answer',show:'👀 Show answer (Space)',r0:'❌ Again',r1:'🤔 50/50',r2:'✅ Got it',shuf:'🔀 Shuffle',reset:'↺ Reset',next:'Next →',score:'Score',tf:['True','False'],right:'✅ Correct!',wrong:'❌ Not quite',retry:'Retry mistakes',restart:'Start again',none:'No MCQ cards in this group'};
+const AR={back:'↩ رجوع',all:'الكل',pos:n=>'المتبقي '+n,done:'🎉 خلّصت هذه المجموعة!',q:'السؤال',a:'الجواب',show:'👀 إظهار الجواب (مسافة)',r0:'❌ لم أفهم',r1:'🤔 ٥٠/٥٠',r2:'✅ فهمتها',shuf:'🔀 خلط',reset:'↺ إعادة',next:'التالي ←',score:'النتيجة',tf:['✓ صح','✗ خطأ'],right:'✅ إجابة صحيحة!',wrong:'❌ ليست صحيحة',retry:'أعد الأسئلة الخاطئة',restart:'ابدأ من جديد',none:'لا توجد أسئلة اختيار هنا'};
+const $=id=>document.getElementById(id);
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const prog={};
+let L,DD,CC,sub,mode,f=-1,deck=[],back=false,known,qs=[],qi=0,score=0,wrong=[],cur=null;
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==id))}
+function pickMode(m){mode=m;$('modeTitle').textContent=m=='cards'?'🃏 Flash Cards: choose a subject':'✅ MCQ: choose a subject';
+$('grid').innerHTML=SUBJ.map((s,i)=>`<button class="subj" ${(s.off||(m=='mcq'&&!MQ[s.id]))?'disabled':''} onclick="openSub(${i})" dir="auto"><span>${s.emoji}</span>${s.name}${s.off?'<small>Coming soon</small>':(m=='mcq'&&!MQ[s.id]?'<small>Flash cards only</small>':'')}</button>`).join('');go('subjects')}
+function openSub(i){sub=SUBJ[i];const src=mode=='mcq'?MQ[sub.id]:S[sub.id];DD=mode=='mcq'?src.Q:src.D;CC=src.C;L=sub.ar?AR:EN;$('study').dir=sub.ar?'rtl':'ltr';
+$('bBack').textContent=L.back;$('subTitle').textContent=sub.emoji+' '+sub.name;
+$('bShow').textContent=L.show;$('r0').textContent=L.r0;$('r1').textContent=L.r1;$('r2').textContent=L.r2;$('bS').textContent=L.shuf;$('bR').textContent=L.reset;
+f=-1;go('study');start()}
+function start(){
+$('chips').innerHTML=[[L.all,-1],...CC.map((c,k)=>[c,k])].map(([t,k])=>`<button class="chip ${f==k?'on':''}" onclick="f=${k};start()">${t}</button>`).join('');
+if(mode=='cards'){$('cardsUI').classList.remove('hide');$('mcqUI').classList.add('hide');known=prog[sub.id]||(prog[sub.id]=new Set());
+deck=DD.map((_,k)=>k).filter(k=>(f<0||DD[k][0]==f)&&!known.has(k));back=false;drawC()}
+else{$('cardsUI').classList.add('hide');$('mcqUI').classList.remove('hide');
+qs=DD.map((_,k)=>k).filter(k=>f<0||DD[k][0]==f);qi=0;score=0;wrong=[];
+if(!qs.length)$('mcqUI').innerHTML=`<div class="card">${L.none}</div>`;else nextQ()}}
+function drawC(){
+$('rShow').classList.toggle('hide',back||deck[0]==null);$('rRate').classList.toggle('hide',!(back&&deck[0]!=null));
+const k=deck[0],c=$('card');
+if(k==null){c.className='card';c.innerHTML=L.done}else{c.className='card'+(back?' back':'');c.innerHTML=`<small>${CC[DD[k][0]]} · ${back?L.a:L.q}</small>${DD[k][back?2:1]}`}
+$('pos').textContent=L.pos(deck.length);
+const t=DD.filter((_,x)=>f<0||DD[x][0]==f).length,n=[...known].filter(x=>f<0||DD[x][0]==f).length;
+$('kn').textContent=`✅ ${n} / ${t}`;$('bar').style.width=(t?n/t*100:0)+'%'}
+function reveal(){if(!back&&deck[0]!=null){back=true;drawC()}}
+function rate(r){if(!back||deck[0]==null)return;const k=deck.shift();if(r==2)known.add(k);else deck.splice(Math.min(r==0?3:8,deck.length),0,k);back=false;drawC()}
+$('card').onclick=reveal;$('bShow').onclick=reveal;
+$('r0').onclick=()=>rate(0);$('r1').onclick=()=>rate(1);$('r2').onclick=()=>rate(2);
+$('bS').onclick=()=>{deck=sh(deck);back=false;drawC()};
+$('bR').onclick=()=>{known.clear();start()};
+document.onkeydown=e=>{if(mode!='cards'||!$('study').classList.contains('on'))return;
+if(e.key==' '||e.key=='Enter'){e.preventDefault();reveal()}else if('123'.includes(e.key))rate(+e.key-1)};
+function nextQ(){if(qi>=qs.length)return endM();cur={k:qs[qi]};drawM(-1)}
+function drawM(sel){const c=DD[cur.k],ans=sel>=0,ci=c[3],LT=sub.ar?['أ','ب','ج','د']:['A','B','C','D'];
+$('mcqUI').innerHTML=`<div class="meta"><span>${qi+1} / ${qs.length}</span><span>${L.score}: ${score}</span></div><div class="bar"><i style="width:${qi/qs.length*100}%"></i></div>
+${c[4]!=null?`<div class="pass">${MQ[sub.id].P[c[4]]}</div>`:''}
+<div class="card qc" style="margin-top:12px"><small>${CC[c[0]]}</small>${c[1]}</div>
+<div class="opts">${c[2].map((o,i)=>`<button class="opt ${ans?(i==ci?'good':i==sel?'bad':''):''}" ${ans?'disabled':''} onclick="pickO(${i})"><b>${LT[i]}.</b> ${o}</button>`).join('')}</div>
+${ans?`<div class="fb">${sel==ci?L.right:L.wrong}</div><div class="row"><button class="mid" onclick="qi++;nextQ()">${L.next}</button></div>`:''}`}
+function pickO(i){if(i==DD[cur.k][3])score++;else wrong.push(cur.k);drawM(i)}
+function endM(){$('mcqUI').innerHTML=`<div class="card" style="cursor:default;font-size:34px">🏁<br>${score} / ${qs.length}</div><div class="row">${wrong.length?`<button class="no" onclick="qs=[...wrong];wrong=[];qi=0;score=0;nextQ()">${L.retry}</button>`:''}<button class="ok" onclick="start()">${L.restart}</button></div>`}
+</script></body></html>
